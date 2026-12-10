@@ -11,7 +11,7 @@ bater com o esperado, **pare e pergunte** em vez de improvisar.
 
 Política de versão: `docs/plano-versionamento.md` (SemVer + Conventional
 Commits, sem sufixo `-SNAPSHOT`). Fonte da verdade da versão:
-`[project] version` em `pyproject.toml`. Gotchas: `.junie/LEARNINGS.md`.
+`[project] version` em `pyproject.toml`. Gotchas: `.claude/LEARNINGS.md`.
 
 **Regra de ouro:** todo o processo roda numa `git worktree` isolada — a
 working tree/branch ativa do usuário nunca é tocada. Nunca `git stash` na
@@ -128,10 +128,20 @@ classe de ação irreversível.
 
 ```bash
 git -C "$WT" fetch origin
-git -C "$WT" checkout -B develop origin/develop
-git -C "$WT" merge origin/main
-git -C "$WT" push origin develop
+git -C "$WT" checkout --detach origin/develop
+git -C "$WT" merge --no-edit origin/main
+git -C "$WT" push origin HEAD:develop
 ```
+
+**Nunca `checkout develop` (nem `-B develop`) na worktree:** `develop`
+costuma estar checked out na working tree principal, e mexer no ref
+compartilhado deixa o index da principal com o release revertido em stage
+(issue #30). Com HEAD destacado o ref local `develop` não é tocado; o push
+atualiza só o remoto.
+
+Se mesmo assim a working tree principal ficar com arquivos staged
+revertendo o release, restaure: `git restore --source=HEAD --staged
+--worktree CHANGELOG.md pyproject.toml requirements.txt`.
 
 Conflito em `CHANGELOG.md`/`pyproject.toml` quase sempre significa que um
 release anterior pulou o back-merge — investigue a causa raiz.
